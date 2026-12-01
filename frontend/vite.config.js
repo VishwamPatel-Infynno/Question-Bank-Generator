@@ -29,18 +29,33 @@ const gracefulShutdownPlugin = () => ({
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-// Extra dev-server hosts (e.g. a tunnel hostname) come from VITE_ALLOWED_HOSTS in the repo-root
-// .env, comma-separated, instead of a hostname committed to the repo.
-const env = loadEnv(mode, path.resolve(process.cwd(), '..'), 'VITE_')
-const allowedHosts = (env.VITE_ALLOWED_HOSTS || '').split(',').map((h) => h.trim()).filter(Boolean)
+  // Extra dev-server hosts can be configured via VITE_ALLOWED_HOSTS in the repo-root .env (comma-separated or 'true').
+  // Common tunnel domains (such as ngrok) and the active tunnel host are allowed by default.
+  const env = loadEnv(mode, path.resolve(process.cwd(), '..'), 'VITE_')
+  const envHosts = (env.VITE_ALLOWED_HOSTS || '')
+    .split(',')
+    .map((h) => h.trim())
+    .filter(Boolean)
 
-return {
-  customLogger,
-  plugins: [react(), gracefulShutdownPlugin()],
-  server: {
-    port: 5173,
-    allowedHosts,
-    proxy: {
+  const allowedHosts = env.VITE_ALLOWED_HOSTS === 'true'
+    ? true
+    : Array.from(
+        new Set([
+          'cubistic-faceless-danika.ngrok-free.dev',
+          '.ngrok-free.dev',
+          '.ngrok-free.app',
+          '.ngrok.app',
+          ...envHosts,
+        ])
+      )
+
+  return {
+    customLogger,
+    plugins: [react(), gracefulShutdownPlugin()],
+    server: {
+      port: 5173,
+      allowedHosts,
+      proxy: {
       '/api': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
